@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>年賀状リンク作成</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#ffe3b0;color:#4a1218;color-scheme:light;font:500 16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+main{max-width:1080px;margin:auto;padding:24px 16px 48px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+h1{margin:0;font-size:32px;line-height:1.2;font-weight:900}h2{margin:28px 0 8px;font-size:20px}
+p{margin:6px 0}
+label{font-weight:700;display:block}
+textarea,select,button{font:inherit;min-height:44px;border-radius:10px;border:2px solid #7a1420;background:#fff;color:inherit;padding:6px 12px}
+textarea{width:100%;height:120px;margin:4px 0 10px}
+button{cursor:pointer;font-weight:700}
+.msg{height:92px}li .msg{flex:1 1 100%;margin:0}
+#fbox{margin-top:12px}
+.go{background:#d2232a;border-color:#d2232a;color:#fff}
+:focus-visible{outline:3px solid #1b6fd0;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+ul{list-style:none;margin:12px 0;padding:0;display:grid;gap:10px}
+li{background:#fff;border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+li strong{flex:1 1 100%;font-size:18px;overflow-wrap:anywhere}
+aside{position:sticky;top:16px}
+iframe{width:100%;height:600px;border:0;border-radius:18px;background:#e8352e}
+#say{min-height:1.6em;font-weight:700}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}aside{position:static}}
+</style></head><body><main>
+<div>
+<h1>年賀状リンク作成</h1>
+<p>名前は、この端末のブラウザの中だけに保存されます。</p>
+<form id="f">
+<label for="names">生徒の名前（1行に1人）</label>
+<textarea id="names" placeholder="エマ&#10;Chris"></textarea>
+<div class="row">
+<label>呼び方<br><select id="hon"><option>さん</option><option>ちゃん</option></select></label>
+<label>メッセージ<br><select id="type"><option value="k">レッスン継続中</option><option value="n">これから始める生徒</option><option value="o">お休み① 話せて楽しかった</option><option value="p">お休み② お世話になりました</option><option value="q">お休み③ またお話しできたら</option><option value="f">自由入力</option></select></label>
+<label>おみくじ<br><select id="en"><option value="0">英訳なし</option><option value="1">英訳あり</option></select></label>
+<button class="go">追加する</button></div>
+<div id="fbox" hidden><label for="free">自由入力のメッセージ（80文字・3行まで）</label><textarea id="free" class="msg" maxlength="80" placeholder="カードに出す文章"></textarea></div>
+</form>
+<h2>リンク一覧（<span id="cnt">0</span>人）</h2>
+<p id="none">名前を追加すると、ここに一人ずつのリンクが出ます。</p>
+<ul id="list"></ul>
+<button id="all" type="button" hidden>全員分をコピー</button>
+<p id="say" role="status"></p>
+<textarea id="manual" aria-label="コピー用の文字" readonly hidden></textarea>
+</div>
+<aside><h2 style="margin-top:0">見え方：<span id="who">名前なし</span></h2><iframe id="view" title="年賀状の見え方" src="./"></iframe></aside>
+</main><script>{
+const CARD='./',BASE=new URL('./',location.href.split(/[?#]/)[0]).href;
+const $=i=>document.getElementById(i),KEY='nengajo2027';
+let L=[];try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v))L=v}catch{}
+const tidy=m=>(m||'').trim().split(/\r?\n/).slice(0,3).join('\n');
+const token=s=>'#n'+btoa(String.fromCharCode(...new TextEncoder().encode(`${s.t}|${s.h}|${s.e||'0'}|${s.n}${s.t==='f'?'\n'+tidy(s.m):''}`))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')+'n';
+const url=s=>BASE+token(s);
+const view=s=>{$('view').src=CARD+token(s);$('who').textContent=s.n+s.h};
+const copy=async(t,m)=>{try{await navigator.clipboard.writeText(t);$('manual').hidden=true;$('say').textContent=m}
+ catch{$('manual').hidden=false;$('manual').value=t;$('manual').select();$('say').textContent='自動でコピーできませんでした。下の文字を選んでコピーしてください。'}};
+const btn=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;return b};
+const pick=(s,k,id,label)=>{const e=$(id).cloneNode(true);e.removeAttribute('id');e.ariaLabel=s.n+'の'+label;e.value=s[k]||'0';e.onchange=()=>{s[k]=e.value;save();view(s);if(k==='t'){draw();if(s.t==='f')$('list').children[L.indexOf(s)].querySelector('.msg').focus()}};return e};
+const empty=s=>s.t==='f'&&!tidy(s.m);
+const stop=s=>{$('say').textContent=`${s.n}${s.h}の自由入力メッセージが空です。`;$('list').children[L.indexOf(s)].querySelector('.msg').focus()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L))}catch{}};
+const draw=()=>{save();$('cnt').textContent=L.length;$('none').hidden=L.length>0;$('all').hidden=!L.length;
+ $('list').replaceChildren(...L.map((s,i)=>{const li=document.createElement('li'),n=document.createElement('strong');n.textContent=s.n;
+ li.append(n,pick(s,'h','hon','呼び方'),pick(s,'t','type','メッセージ'),pick(s,'e','en','おみくじの英訳'),btn('見る',()=>{view(s);$('view').scrollIntoView({block:'nearest'})}));
+ const c=btn('リンクをコピー',()=>empty(s)?stop(s):copy(url(s),`${s.n}${s.h}のリンクをコピーしました。`));c.className='go';
+ li.append(c,btn('消す',()=>{L.splice(i,1);draw()}));
+ if(s.t==='f'){const m=$('free').cloneNode();m.removeAttribute('id');m.ariaLabel=s.n+'のメッセージ';m.value=s.m||'';m.oninput=()=>{s.m=m.value;save();view(s)};li.append(m)}
+ return li}))};
+$('type').onchange=()=>{$('fbox').hidden=$('type').value!=='f';if(!$('fbox').hidden)$('free').focus()};
+$('f').onsubmit=e=>{e.preventDefault();const a=$('names').value.split(/\r?\n/).map(x=>x.trim().slice(0,40)).filter(Boolean);if(!a.length){$('names').focus();return}
+ if($('type').value==='f'&&!tidy($('free').value)){$('say').textContent='自由入力のメッセージを書いてください。';$('free').focus();return}
+ L.push(...a.map(n=>({n,h:$('hon').value,t:$('type').value,e:$('en').value,m:$('type').value==='f'?$('free').value:''})));$('names').value='';draw();view(L.at(-1));$('say').textContent=`${a.length}人追加しました。`};
+$('all').onclick=()=>L.some(empty)?stop(L.find(empty)):copy(L.map(s=>`${s.n}${s.h}\n${url(s)}`).join('\n\n'),'全員分をコピーしました。');
+$('fbox').hidden=$('type').value!=='f';draw();if(L.length)view(L[0]);
+}</script></body></html>
